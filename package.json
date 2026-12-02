@@ -1,0 +1,15 @@
+{
+  "name": "palm-heat",
+  "version": "1.0.0",
+  "description": "Palm Heat - a crime-caper property trading board game for 2-6 players in the browser",
+  "private": true,
+  "license": "MIT",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "sync-chart": "sh scripts/sync-chart.sh",
+    "test": "node test/rules.js && node test/sim.js && node test/smoke.js && node test/chart.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

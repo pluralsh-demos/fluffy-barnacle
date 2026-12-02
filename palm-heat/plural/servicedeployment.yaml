@@ -1,0 +1,31 @@
+# Deploys the Helm chart in chart/palm-heat to a cluster managed by Plural.
+apiVersion: deployments.plural.sh/v1alpha1
+kind: ServiceDeployment
+metadata:
+  name: palm-heat
+  namespace: infra
+spec:
+  name: palm-heat
+  namespace: palm-heat          # target namespace on the workload cluster
+  git:
+    folder: chart/palm-heat
+    ref: main
+  repositoryRef:
+    kind: GitRepository
+    name: palm-heat
+    namespace: infra
+  clusterRef:
+    kind: Cluster
+    name: YOUR_CLUSTER            # the Cluster resource for your workload cluster
+    namespace: infra
+  helm:
+    values:
+      # configmap: runs the game packed in the chart on node:22-alpine, no image build.
+      # image: runs ghcr.io/<you>/palm-heat built by .github/workflows/image.yml.
+      source: configmap
+      ingress:
+        className: nginx
+        host: palm-heat.example.com   # change to your DNS name
+        # tls:
+        #   - secretName: palm-heat-tls
+        #     hosts: [palm-heat.example.com]

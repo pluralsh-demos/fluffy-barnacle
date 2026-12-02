@@ -1,0 +1,13 @@
+{{- if eq .Values.source "configmap" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "palm-heat.fullname" . }}-app
+  labels:
+    {{- include "palm-heat.labels" . | nindent 4 }}
+# Every file is stored base64-encoded so fonts and source survive byte-for-byte.
+binaryData:
+  {{- range $path, $_ := .Files.Glob "app/**" }}
+  {{ include "palm-heat.fileKey" $path }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}

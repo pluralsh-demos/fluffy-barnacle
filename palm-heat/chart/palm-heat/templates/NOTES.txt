@@ -1,0 +1,9 @@
+Palm Heat is starting ({{ .Values.source }} mode).
+{{- if .Values.ingress.enabled }}
+
+Open http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.host }} once DNS points at your ingress controller.
+{{- else }}
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "palm-heat.fullname" . }} 8080:{{ .Values.service.port }}
+then open http://localhost:8080
+{{- end }}

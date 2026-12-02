@@ -1,0 +1,104 @@
+{{- if not (has .Values.source (list "configmap" "image")) }}
+{{- fail "source must be \"configmap\" or \"image\"" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "palm-heat.fullname" . }}
+  labels:
+    {{- include "palm-heat.labels" . | nindent 4 }}
+spec:
+  # Game rooms live in memory: exactly one pod, and never two during a rollout.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "palm-heat.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "palm-heat.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{- if eq .Values.source "configmap" }}
+        # Restart the pod when the packed game changes.
+        checksum/app: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: palm-heat
+          {{- if eq .Values.source "configmap" }}
+          image: "{{ .Values.nodeImage.repository }}:{{ .Values.nodeImage.tag }}"
+          imagePullPolicy: {{ .Values.nodeImage.pullPolicy }}
+          command: ["node", "/app/server/index.js"]
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- end }}
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "8080"
+            - name: BOT_DELAY_MS
+              value: {{ .Values.botDelayMs | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          {{- if eq .Values.source "configmap" }}
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+          {{- end }}
+      {{- if eq .Values.source "configmap" }}
+      volumes:
+        - name: app
+          configMap:
+            name: {{ include "palm-heat.fullname" . }}-app
+            items:
+              {{- range $path, $_ := .Files.Glob "app/**" }}
+              - key: {{ include "palm-heat.fileKey" $path }}
+                path: {{ trimPrefix "app/" $path }}
+              {{- end }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,51 @@
+# Where the game's code comes from:
+#   configmap  run the copy of the game packed into this chart (app/) on the
+#              stock Node image. Nothing to build or push.
+#   image      run a container image you built from the repo's Dockerfile.
+source: configmap
+
+# Used when source: configmap
+nodeImage:
+  repository: node
+  tag: "22-alpine"
+  pullPolicy: IfNotPresent
+
+# Used when source: image
+image:
+  repository: ghcr.io/YOUR_GITHUB_USER/palm-heat
+  tag: latest
+  pullPolicy: Always
+
+imagePullSecrets: []
+
+# Pause before each bot move, in milliseconds.
+botDelayMs: 1100
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: palm-heat.example.com
+  annotations:
+    # Keep idle game WebSockets open (ingress-nginx defaults to 60s).
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  tls: []
+  #  - secretName: palm-heat-tls
+  #    hosts: [palm-heat.example.com]
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

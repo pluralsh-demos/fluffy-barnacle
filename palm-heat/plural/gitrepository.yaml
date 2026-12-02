@@ -1,0 +1,13 @@
+# Registers this repo with Plural. Apply to your management cluster (or add it
+# from the Plural console: Continuous deployment > Git repositories > Import Git).
+apiVersion: deployments.plural.sh/v1alpha1
+kind: GitRepository
+metadata:
+  name: palm-heat
+  namespace: infra
+spec:
+  url: https://github.com/YOUR_GITHUB_USER/palm-heat.git
+  # For a private repo, reference an SCM connection set up in Plural:
+  # scmConnectionRef:
+  #   name: github
+  #   namespace: infra

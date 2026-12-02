@@ -1,0 +1,7 @@
+apiVersion: v2
+name: palm-heat
+description: Palm Heat, a crime-caper property trading board game for 2 to 6 players in the browser
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords: [game, board-game, websocket]
